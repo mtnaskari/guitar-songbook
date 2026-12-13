@@ -124,15 +124,14 @@
     .song { padding: 18px 12px 12px; }
     .song-head .title { font-size: 26px; }
   }
+  #print-pages { display: none; }
   @media print {
-    @page { size: A4; margin: 12mm 10mm; }
-    body { background: #fff; }
-    header.top, .tools, .editor, details.help, .glossary, .toast { display: none !important; }
-    main { margin: 0; max-width: none; padding: 0; }
-    .song { background: #fff; box-shadow: none; border-radius: 0; padding: 0; margin: 0; page-break-after: always; }
-    .song:last-child { page-break-after: auto; }
-    .song-head .title { font-size: 28px; }
-    .score { break-inside: avoid; }
+    @page { size: A4; margin: 0; }
+    html, body { margin: 0; background: #fff; }
+    body > *:not(#print-pages) { display: none !important; }
+    #print-pages { display: block; }
+    #print-pages img { display: block; width: 210mm; height: 297mm; page-break-after: always; break-after: page; }
+    #print-pages img:last-child { page-break-after: auto; break-after: auto; }
   }
 </style>
 </head>
@@ -141,12 +140,14 @@
   <h1>دفترچهٔ نت و تبلچر گیتار</h1>
   <button id="open">📂 باز کردن فایل</button>
   <button id="add">+ آهنگ جدید</button>
-  <button id="print" class="primary">🖨 چاپ / PDF</button>
+  <button id="pdf-all">📄 PDF همه</button>
+  <button id="print" class="primary">🖨 چاپ</button>
 </header>
 <input type="file" id="file-input" hidden multiple
   accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.capx,.tex,.atex,.alphatex,.txt">
 <div class="drop-hint">فایل را اینجا رها کنید</div>
 <div class="toast" id="toast"></div>
+<div id="print-pages"></div>
 
 <main>
   <details class="help">
@@ -261,7 +262,8 @@
       <button data-act="play">▶ پخش</button>
       <button data-act="edit">✎ ویرایش نت‌ها</button>
       <select data-act="track" hidden title="ساز / ترک"></select>
-      <button data-act="dl" title="دانلود فایل Guitar Pro">⬇ دانلود</button>
+      <button data-act="pdf" title="دانلود PDF برای چاپ روی کاغذ A4">📄 دانلود PDF</button>
+      <button data-act="dl" title="دانلود فایل Guitar Pro (برای MuseScore یا Guitar Pro)">⬇ Guitar Pro</button>
       <button data-act="up" title="بالا">↑</button>
       <button data-act="down" title="پایین">↓</button>
       <button data-act="del">حذف</button>
@@ -278,8 +280,8 @@
 <script>
 const AT_CDN = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/";
 const STORE = "guitar-songbook-v1";
-const SCREEN_SCALE = 0.95, PRINT_SCALE = 0.74;
-const PRINT_MODE = new URLSearchParams(location.search).has("print");
+const SCREEN_SCALE = 0.95;
+const JSPDF_URL = "https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js";
 const TAB_FONT = "bold 17px Arial, sans-serif";
 
 const DEFAULT_SONGS = [
@@ -347,7 +349,7 @@ function atSettings() {
   return {
     core: { fontDirectory: AT_CDN + "font/", useWorkers: false, enableLazyLoading: false },
     display: {
-      layoutMode: "page", scale: PRINT_MODE ? PRINT_SCALE : SCREEN_SCALE, staveProfile: "ScoreTab",
+      layoutMode: "page", scale: SCREEN_SCALE, staveProfile: "ScoreTab",
       resources: { tablatureFont: TAB_FONT }
     },
     notation: { elements: {
@@ -434,6 +436,7 @@ function render() {
       api.playPause();
     });
     el.querySelector('[data-act="edit"]').addEventListener("click", () => el.classList.toggle("editing"));
+    el.querySelector('[data-act="pdf"]').addEventListener("click", e => downloadPdf([song], safeName(song.title), e.currentTarget));
     el.querySelector('[data-act="dl"]').addEventListener("click", () => {
       try {
         const bytes = new alphaTab.exporter.Gp7Exporter().export(api.score, api.settings);
@@ -512,28 +515,177 @@ $("#reset").addEventListener("click", () => {
 /* ---------------- toolbar ---------------- */
 $("#add").addEventListener("click", () => addSong(structuredClone(NEW_SONG), { edit: true }));
 
-// print: draw every score a little smaller so each song fits on one A4 page
-function setScale(scale) {
-  return Promise.all(apis.map(api => new Promise(done => {
-    const off = () => { api.renderFinished.off(h); done(); };
-    const h = () => off();
-    api.renderFinished.on(h);
-    api.settings.display.scale = scale;
-    api.updateSettings();
-    api.render();
-    setTimeout(off, 4000);
-  })));
+/* ---------------- A4 pages (PDF + print) ----------------
+   Each song is drawn offscreen at a fixed A4 width, so the result does not depend
+   on the window size. Pages are 300 dpi images: 2480 x 3508 px, 10 mm margins. */
+const PAGE = { w: 2480, h: 3508, m: 118 };
+const PAGE_SCORE_W = PAGE.w - 2 * PAGE.m;          // 190 mm
+const PAGE_SCALE = 0.84 * PAGE_SCORE_W / 718;       // like scale 0.84 on a 190 mm wide screen page
+const FA_DIGITS = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+
+// a timer, not requestAnimationFrame: rAF stops in hidden tabs and would hang the export
+function nextFrame() { return new Promise(r => setTimeout(r, 60)); }
+
+async function renderScoreRows(song) {
+  const host = document.createElement("div");
+  // fixed + hidden: laid out at full A4 width without adding scrollable area to the page
+  host.style.cssText = `position:fixed;left:0;top:0;width:${PAGE_SCORE_W}px;direction:ltr;background:#fff;visibility:hidden;pointer-events:none;z-index:-1`;
+  document.body.appendChild(host);
+  const st = atSettings();
+  st.core.engine = "html5";
+  st.display.scale = PAGE_SCALE;
+  st.player.enablePlayer = false;
+  const api = new alphaTab.AlphaTabApi(host, st);
+  try {
+    await new Promise((resolve, reject) => {
+      api.renderFinished.on(() => resolve());
+      api.error.on(e => reject(new Error(texError(e))));
+      api.tex(texFor(song), [song.track || 0]);
+    });
+    await nextFrame();
+    const hr = host.getBoundingClientRect();
+    const parts = [...host.querySelectorAll("canvas")].map(c => {
+      const r = c.getBoundingClientRect();
+      return { c, x: r.left - hr.left, y: r.top - hr.top, w: r.width, h: r.height };
+    }).filter(p => p.w > 0 && p.h > 0).sort((a, b) => a.y - b.y);
+    // group pieces that overlap vertically into rows (one row = one system)
+    const rows = [];
+    for (const p of parts) {
+      const row = rows.find(r => p.y < r.bottom - 1 && p.y + p.h > r.top + 1);
+      if (row) { row.parts.push(p); row.top = Math.min(row.top, p.y); row.bottom = Math.max(row.bottom, p.y + p.h); }
+      else rows.push({ parts: [p], top: p.y, bottom: p.y + p.h });
+    }
+    return rows.map(r => {
+      const c = document.createElement("canvas");
+      c.width = PAGE_SCORE_W; c.height = Math.ceil(r.bottom - r.top);
+      const g = c.getContext("2d");
+      r.parts.forEach(p => g.drawImage(p.c, p.x, p.y - r.top, p.w, p.h));
+      return c;
+    });
+  } finally {
+    api.destroy(); host.remove();
+  }
 }
-$("#print").addEventListener("click", async () => {
-  document.body.classList.add("printing");
-  await setScale(PRINT_SCALE);
-  window.print();
-});
-addEventListener("afterprint", () => {
-  if (!document.body.classList.contains("printing")) return;
-  document.body.classList.remove("printing");
-  setScale(SCREEN_SCALE);
-});
+
+function wrapLines(g, text, width) {
+  const words = text.split(/\s+/), lines = [];
+  let line = "";
+  for (const w of words) {
+    const t = line ? line + " " + w : w;
+    if (line && g.measureText(t).width > width) { lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+async function songPages(song) {
+  await Promise.all(["900 88px Vazirmatn", "500 44px Vazirmatn", "400 34px Vazirmatn"].map(f => document.fonts.load(f, "آب")));
+  const rows = await renderScoreRows(song);
+  const pages = [];
+  let g, y;
+  const FONT = ' Vazirmatn, Vazir, Tahoma, sans-serif';
+  const newPage = () => {
+    const c = document.createElement("canvas"); c.width = PAGE.w; c.height = PAGE.h;
+    g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, PAGE.w, PAGE.h);
+    g.direction = "rtl"; g.textBaseline = "alphabetic";
+    pages.push(c); y = PAGE.m;
+  };
+  newPage();
+  // header
+  g.fillStyle = "#1c1b19"; g.textAlign = "center";
+  g.font = "900 88px" + FONT; y += 92; g.fillText(song.title || "", PAGE.w / 2, y);
+  if (song.sub) { g.font = "500 44px" + FONT; g.fillStyle = "#4a4640"; y += 74; g.fillText(song.sub, PAGE.w / 2, y); }
+  y += 40; g.strokeStyle = "#ddd6c9"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(PAGE.w / 2 - 380, y); g.lineTo(PAGE.w / 2 + 380, y); g.stroke();
+  g.font = "400 34px" + FONT; g.fillStyle = "#6b665e"; y += 56;
+  g.fillText("گیتار — کوک استاندارد E A D G B E", PAGE.w / 2, y);
+  y += 50;
+  // score, one system at a time; a system never splits across pages
+  const bottom = PAGE.h - PAGE.m - 50;
+  for (const r of rows) {
+    if (y + r.height > bottom && y > PAGE.m + 1) newPage();
+    g.drawImage(r, PAGE.m, y); y += r.height;
+  }
+  // notes under the score
+  const notes = (song.notes || []).filter(Boolean);
+  if (notes.length) {
+    g.font = "400 38px" + FONT; g.fillStyle = "#333"; g.textAlign = "right";
+    y += 40;
+    for (const n of notes) {
+      const lines = wrapLines(g, n, PAGE_SCORE_W - 60);
+      if (y + lines.length * 64 > bottom) newPage();
+      g.fillText("•", PAGE.w - PAGE.m, y + 44);
+      lines.forEach(l => { y += 64; g.fillText(l, PAGE.w - PAGE.m - 44, y - 20); });
+      y += 12;
+    }
+  }
+  // page numbers
+  if (pages.length > 1) pages.forEach((c, i) => {
+    const pg = c.getContext("2d");
+    pg.font = "400 32px" + FONT; pg.fillStyle = "#6b665e"; pg.textAlign = "center"; pg.direction = "rtl";
+    pg.fillText(`${song.title} — صفحهٔ ${FA_DIGITS(i + 1)} از ${FA_DIGITS(pages.length)}`, PAGE.w / 2, PAGE.h - PAGE.m / 2);
+  });
+  return pages;
+}
+
+let jsPdfLoading = null;
+function loadJsPdf() {
+  if (window.jspdf) return Promise.resolve(window.jspdf);
+  return jsPdfLoading ||= new Promise((resolve, reject) => {
+    const sc = Object.assign(document.createElement("script"), { src: JSPDF_URL });
+    sc.onload = () => resolve(window.jspdf);
+    sc.onerror = () => { jsPdfLoading = null; reject(new Error("jsPDF")); };
+    document.head.appendChild(sc);
+  });
+}
+
+async function withBusy(btn, label, fn) {
+  const old = btn && btn.innerHTML;
+  if (btn) { btn.disabled = true; btn.textContent = label; }
+  try { return await fn(); }
+  finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
+}
+
+async function downloadPdf(list, name, btn) {
+  await withBusy(btn, "⏳ در حال ساختن PDF…", async () => {
+    try {
+      const { jsPDF } = await loadJsPdf();
+      const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+      let first = true;
+      for (const song of list) {
+        for (const page of await songPages(song)) {
+          if (!first) doc.addPage();
+          doc.addImage(page, "PNG", 0, 0, 210, 297, undefined, "FAST");
+          first = false;
+        }
+      }
+      doc.save(name + ".pdf");
+    } catch (e) {
+      console.error(e);
+      toast(e.message === "jsPDF" ? "ساختن PDF نیاز به اینترنت دارد." : "PDF ساخته نشد: " + e.message, 5000);
+    }
+  });
+}
+
+$("#print").addEventListener("click", e => withBusy(e.currentTarget, "⏳ آماده‌سازی چاپ…", async () => {
+  const box = $("#print-pages");
+  box.innerHTML = "";
+  try {
+    for (const song of songs) {
+      for (const page of await songPages(song)) {
+        const img = new Image();
+        img.src = page.toDataURL("image/png");
+        box.appendChild(img);
+      }
+    }
+    await Promise.all([...box.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+    window.print();
+  } catch (err) {
+    console.error(err); toast("آماده‌سازی چاپ انجام نشد: " + err.message, 5000);
+  }
+}));
+$("#pdf-all").addEventListener("click", e => downloadPdf(songs, "دفترچه نت گیتار", e.currentTarget));
+addEventListener("afterprint", () => { $("#print-pages").innerHTML = ""; });
 
 render();
 </script>

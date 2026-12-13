@@ -6,6 +6,18 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+### Added
+- «📄 دانلود PDF» button on every song: a clean A4 PDF (300 dpi, 10 mm margins) with the title, the score and the notes; a system is never split across pages, and long songs get page numbers.
+- «📄 PDF همه» button in the toolbar for one PDF with every song.
+
+### Changed
+- The Guitar Pro download button is now labelled «⬇ Guitar Pro».
+
+### Fixed
+- Printing cut off the score when the browser window was wider than the paper. «🖨 چاپ» now prints the same A4 pages as the PDF, whatever the window size.
+
 ## [0.2.0] - 2026-12-14
 
 ### Removed
@@ -29,6 +41,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Glossary of notation and tablature symbols at the bottom of the page.
 - Two sample songs: «سگ لنگ» and «ولگا».
 
-[Unreleased]: https://github.com/mtnaskari/guitar-songbook/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/mtnaskari/guitar-songbook/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/mtnaskari/guitar-songbook/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/mtnaskari/guitar-songbook/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mtnaskari/guitar-songbook/releases/tag/v0.1.0
