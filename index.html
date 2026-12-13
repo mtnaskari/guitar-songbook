@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دفترچهٔ نت و تبلچر گیتار</title>
+<meta name="description" content="نت و تبلچر گیتار: نوشتن، وارد کردن فایل، تشخیص نت از روی عکس و چاپ PDF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/alphaTab.js"></script>
+<style>
+  @font-face {
+    font-family: "Bravura";
+    src: url("https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/font/Bravura.woff2") format("woff2");
+  }
+  :root {
+    --ink: #1c1b19; --muted: #6b665e; --paper: #fffdf8; --bg: #efebe3;
+    --accent: #9a4a1c; --accent-soft: #f6e9df; --line: #ddd6c9; --danger: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Vazirmatn", Vazir, Tahoma, "Geeza Pro", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header.top {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 24px; background: rgba(239,235,227,.93);
+    backdrop-filter: blur(6px); border-bottom: 1px solid var(--line);
+  }
+  header.top h1 { font-size: 18px; font-weight: 700; margin: 0 0 0 auto; }
+  button, .btn {
+    font: inherit; font-size: 14px; cursor: pointer; border-radius: 8px;
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 7px 14px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:hover, .btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { filter: brightness(1.08); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  main { max-width: 1050px; margin: 24px auto 40px; padding: 0 16px; }
+
+  .song {
+    background: var(--paper); border-radius: 14px; margin-bottom: 28px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.06);
+    padding: 26px 30px 18px;
+  }
+  .song-head { text-align: center; margin-bottom: 6px; }
+  .song-head .title { font-size: 34px; font-weight: 900; margin: 0; outline: none; line-height: 1.5; }
+  .song-head .sub { color: #4a4640; font-size: 15px; font-weight: 500; margin-top: 2px; outline: none; }
+  .song-head .meta {
+    display: inline-block; color: var(--muted); font-size: 12px;
+    margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); min-width: 240px;
+  }
+  [contenteditable]:focus { background: #fff6e8; border-radius: 6px; }
+  .tools { display: flex; gap: 8px; justify-content: center; margin: 12px 0 4px; flex-wrap: wrap; align-items: center; }
+  .tools button, .tools select { font-size: 13px; padding: 5px 12px; }
+  .tools select { font: inherit; font-size: 13px; border-radius: 8px; border: 1px solid var(--line); padding: 5px 8px; background: #fff; }
+  .score { direction: ltr; min-height: 120px; position: relative; }
+  .score .loading { text-align: center; color: var(--muted); padding: 40px; direction: rtl; }
+  .editor { display: none; margin-top: 10px; }
+  .song.editing .editor { display: block; }
+  .editor textarea {
+    width: 100%; min-height: 220px; direction: ltr; text-align: left;
+    font: 14px/1.6 "SF Mono", Menlo, Consolas, monospace;
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fff;
+  }
+  .editor .err { color: var(--danger); font-size: 13px; margin-top: 6px; direction: ltr; text-align: left; white-space: pre-wrap; }
+  .notes { color: #444; font-size: 13.5px; line-height: 1.9; margin: 8px 0 0; padding-inline-start: 20px; }
+  .notes:empty { display: none; }
+
+  details.help {
+    background: var(--paper); border-radius: 14px; padding: 14px 22px; margin-bottom: 24px;
+    font-size: 14px; line-height: 2;
+  }
+  details.help summary { cursor: pointer; font-weight: 700; }
+  code { direction: ltr; unicode-bidi: embed; background: #f2ede3; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+  details.help table { border-collapse: collapse; margin: 8px 0; }
+  details.help td { border-bottom: 1px solid var(--line); padding: 3px 10px; }
+
+  /* ---------- glossary ---------- */
+  .glossary { max-width: 1050px; margin: 0 auto 60px; padding: 0 16px; }
+  .glossary h2 { font-size: 22px; font-weight: 900; margin: 0 0 4px; }
+  .glossary > p { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+  .glossary h3 { font-size: 15px; font-weight: 700; color: var(--accent); margin: 22px 0 10px; }
+  .gl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .gl {
+    display: flex; gap: 12px; align-items: center; background: var(--paper);
+    border-radius: 12px; padding: 10px 14px; border: 1px solid #ece6da;
+  }
+  .gl .sym {
+    flex: 0 0 64px; height: 64px; display: flex; align-items: center; justify-content: center;
+    background: #fff; border-radius: 10px; border: 1px solid var(--line);
+    font-family: "Bravura"; font-size: 34px; line-height: 1; direction: ltr; color: var(--ink);
+  }
+  .gl .sym.txt { font-family: Georgia, serif; font-size: 16px; font-style: italic; font-weight: 700; }
+  .gl .sym.tab { font-family: Arial, sans-serif; font-size: 17px; font-weight: 700; font-style: normal; }
+  .gl .sym .stack { display: flex; flex-direction: column; line-height: .55; }
+  .gl b { display: block; font-size: 14px; }
+  .gl span.d { font-size: 12.5px; color: #555; line-height: 1.7; }
+  .volta-demo { font: bold 13px Georgia, serif; border-top: 2px solid #111; border-left: 2px solid #111; padding: 2px 10px 10px 4px; direction: ltr; }
+  .solfege { display: flex; flex-wrap: wrap; gap: 6px; }
+  .solfege div { background: var(--paper); border: 1px solid #ece6da; border-radius: 10px; padding: 6px 12px; text-align: center; min-width: 64px; }
+  .solfege b { display: block; font-size: 16px; }
+  .solfege span { font-size: 12px; color: var(--muted); direction: ltr; display: block; }
+
+  /* ---------- dialogs ---------- */
+  dialog {
+    border: none; border-radius: 16px; padding: 0; width: min(680px, 94vw);
+    box-shadow: 0 20px 60px rgba(0,0,0,.3); color: var(--ink); background: var(--paper);
+    font-family: inherit;
+  }
+  dialog::backdrop { background: rgba(28,27,25,.55); }
+  .dlg-head { display: flex; align-items: center; padding: 16px 20px 8px; }
+  .dlg-head h2 { margin: 0; font-size: 18px; flex: 1; }
+  .dlg-body { padding: 4px 20px 16px; font-size: 14px; line-height: 1.9; }
+  .dlg-foot { display: flex; gap: 8px; padding: 12px 20px 18px; flex-wrap: wrap; border-top: 1px solid var(--line); }
+  .dlg-foot .grow { flex: 1; }
+  .cam { position: relative; background: #111; border-radius: 12px; overflow: hidden; aspect-ratio: 4/3; display: none; }
+  .cam.on { display: block; }
+  .cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cam .guide { position: absolute; inset: 6%; border: 2px dashed rgba(255,255,255,.7); border-radius: 8px; pointer-events: none; }
+  .shots { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .shots figure { margin: 0; position: relative; width: 104px; height: 104px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+  .shots img { width: 100%; height: 100%; object-fit: cover; }
+  .shots .pdf { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 12px; padding: 6px; text-align: center; }
+  .shots button { position: absolute; top: 4px; left: 4px; padding: 0 7px; font-size: 13px; border-radius: 6px; }
+  .shots figcaption { position: absolute; bottom: 0; inset-inline: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; text-align: center; }
+  .status { font-size: 13.5px; color: var(--muted); min-height: 1.5em; }
+  .status.err { color: var(--danger); }
+  .field { display: block; margin: 10px 0; }
+  .field input { width: 100%; font: 14px monospace; direction: ltr; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .note-box { background: var(--accent-soft); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+  .spinner { width: 16px; height: 16px; border: 2px solid #fff; border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; display: none; }
+  .busy .spinner { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .drop-hint {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
+    background: rgba(154,74,28,.15); border: 4px dashed var(--accent); font-size: 22px; font-weight: 700; color: var(--accent);
+  }
+  body.dragging .drop-hint { display: flex; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: #222; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 14px;
+    transition: .25s; z-index: 60; pointer-events: none; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+
+  @media (max-width: 640px) {
+    header.top { padding: 8px 12px; }
+    header.top h1 { width: 100%; margin: 0; }
+    .song { padding: 18px 12px 12px; }
+    .song-head .title { font-size: 26px; }
+  }
+  @media print {
+    @page { size: A4; margin: 12mm 10mm; }
+    body { background: #fff; }
+    header.top, .tools, .editor, details.help, .glossary, dialog, .toast { display: none !important; }
+    main { margin: 0; max-width: none; padding: 0; }
+    .song { background: #fff; box-shadow: none; border-radius: 0; padding: 0; margin: 0; page-break-after: always; }
+    .song:last-child { page-break-after: auto; }
+    .song-head .title { font-size: 28px; }
+    .score { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>دفترچهٔ نت و تبلچر گیتار</h1>
+  <button id="scan" class="primary">📷 نت از روی عکس</button>
+  <button id="open">📂 باز کردن فایل</button>
+  <button id="add">+ آهنگ جدید</button>
+  <button id="print">🖨 چاپ / PDF</button>
+  <button id="settings" title="تنظیمات">⚙</button>
+</header>
+<input type="file" id="file-input" hidden multiple
+  accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.capx,.tex,.atex,.alphatex,.txt,image/*,application/pdf">
+<div class="drop-hint">فایل را اینجا رها کنید</div>
+<div class="toast" id="toast"></div>
+
+<main>
+  <details class="help">
+    <summary>چطور آهنگ اضافه کنم؟</summary>
+    <p><b>سه راه دارید:</b></p>
+    <p>۱. <b>📷 نت از روی عکس:</b> از صفحهٔ کتاب عکس بگیرید (یا چند عکس برای چند صفحه). نت‌ها خودکار خوانده می‌شوند و تبلچرشان ساخته می‌شود. بعد حتماً با کتاب مقایسه کنید.</p>
+    <p>۲. <b>📂 باز کردن فایل:</b> فایل‌های Guitar Pro (<code>.gp</code> <code>.gp5</code> <code>.gpx</code> …)، MusicXML (<code>.musicxml</code> <code>.xml</code> <code>.mxl</code>)، عکس یا PDF نت. می‌توانید فایل را روی صفحه هم بکشید و رها کنید.</p>
+    <p>۳. <b>+ آهنگ جدید:</b> نت‌ها را خودتان بنویسید. هر نت به شکل <code>پرده.سیم.کشش</code> است. سیم ۱ «می» زیر (نازک‌ترین) و سیم ۶ «می» بم است.</p>
+    <table>
+      <tr><td><code>2.3.4</code></td><td>پردهٔ ۲ سیم ۳، سیاه (یک ضرب)</td></tr>
+      <tr><td><code>1.2.2</code></td><td>پردهٔ ۱ سیم ۲، سفید (دو ضرب)</td></tr>
+      <tr><td><code>0.1.8</code></td><td>سیم ۱ دست‌باز، چنگ (نیم ضرب)</td></tr>
+      <tr><td><code>2.3.4{d}</code></td><td>نت نقطه‌دار</td></tr>
+      <tr><td><code>-.3.2</code></td><td>نت قبلی روی سیم ۳ را با خط اتحاد ادامه بده</td></tr>
+      <tr><td><code>r.4</code></td><td>سکوت سیاه</td></tr>
+      <tr><td><code>(0.1 1.2 0.3).4</code></td><td>آکورد: چند نت با هم</td></tr>
+      <tr><td><code>|</code></td><td>خط میزان</td></tr>
+      <tr><td><code>\ts 3 4</code></td><td>میزان‌نما (اول آهنگ)</td></tr>
+      <tr><td><code>\ro</code> و <code>\rc 2</code></td><td>شروع و پایان علامت تکرار (اول همان میزان بنویسید)</td></tr>
+      <tr><td><code>\ae 1</code> و <code>\ae 2</code></td><td>خانهٔ ۱ و خانهٔ ۲ (اول هر میزانِ آن خانه)</td></tr>
+      <tr><td><code>{txt "Fine"}</code></td><td>نوشتن متن بالای یک نت</td></tr>
+    </table>
+    <p>همه‌چیز در همین مرورگر ذخیره می‌شود. با دکمهٔ «⬇» هر آهنگ را به‌صورت فایل Guitar Pro دانلود کنید تا در برنامه‌های دیگر (مثل MuseScore یا Guitar Pro) هم باز شود.</p>
+  </details>
+  <div id="songs"></div>
+</main>
+
+<section class="glossary" id="glossary">
+  <h2>راهنمای نشانه‌ها</h2>
+  <p>هر علامتی که در نت یا تبلچر می‌بینید و نمی‌شناسید، اینجا توضیح داده شده.</p>
+
+  <h3>حامل و تبلچر</h3>
+  <div class="gl-grid">
+    <div class="gl"><div class="sym">&#xE050;</div><div><b>کلید سل</b><span class="d">اول حامل پنج‌خطی. نت روی خط دوم از پایین «سل» است. گیتار یک اکتاو بم‌تر از نوشته صدا می‌دهد.</span></div></div>
+    <div class="gl"><div class="sym tab"><div class="stack" style="line-height:1"><span>T</span><span>A</span><span>B</span></div></div><div><b>تبلچر (TAB)</b><span class="d">شش خط = شش سیم گیتار. خط بالا سیم ۱ (می زیر، نازک‌ترین) و خط پایین سیم ۶ (می بم) است.</span></div></div>
+    <div class="gl"><div class="sym tab">3</div><div><b>عدد روی خط</b><span class="d">شمارهٔ پرده‌ای که باید روی آن سیم بگیرید.</span></div></div>
+    <div class="gl"><div class="sym tab">0</div><div><b>صفر</b><span class="d">سیم دست‌باز: سیم را بدون گرفتن هیچ پرده‌ای بزنید.</span></div></div>
+    <div class="gl"><div class="sym tab">(2)</div><div><b>عدد داخل پرانتز</b><span class="d">ادامهٔ نتِ قبلی (خط اتحاد). دوباره زخمه نزنید، فقط نگه دارید.</span></div></div>
+    <div class="gl"><div class="sym tab"><div class="stack" style="line-height:1.05;font-size:14px"><span>0</span><span>1</span><span>2</span></div></div><div><b>اعداد روی هم</b><span class="d">آکورد: این نت‌ها را با هم بزنید.</span></div></div>
+    <div class="gl"><div class="sym txt" style="font-style:normal;font-family:Arial;font-size:13px;color:#c00">12</div><div><b>عدد قرمز کوچک</b><span class="d">شمارهٔ میزان، اول هر سطر.</span></div></div>
+    <div class="gl"><div class="sym"><div class="stack"><span>&#xE083;</span><span>&#xE084;</span></div></div><div><b>میزان‌نما (مثلاً ۳/۴)</b><span class="d">عدد بالا: چند ضرب در هر میزان. عدد پایین: واحد ضرب (۴ یعنی نت سیاه).</span></div></div>
+    <div class="gl"><div class="sym txt" style="font-size:13px;font-style:normal"><span style="font-family:Bravura;font-size:22px">&#xE1D5;</span>&nbsp;=100</div><div><b>سرعت (تمپو)</b><span class="d">تعداد ضرب در دقیقه. عدد بزرگ‌تر یعنی تندتر.</span></div></div>
+  </div>
+
+  <h3>کشش نت‌ها (زیر تبلچر هم با ساقه نشان داده می‌شود)</h3>
+  <div class="gl-grid">
+    <div class="gl"><div class="sym">&#xE1D2;</div><div><b>گرد</b><span class="d">۴ ضرب.</span></div></div>
+    <div class="gl"><div class="sym">&#xE1D3;</div><div><b>سفید</b><span class="d">۲ ضرب. در تبلچر: ساقهٔ کوتاه.</span></div></div>
+    <div class="gl"><div class="sym">&#xE1D5;</div><div><b>سیاه</b><span class="d">۱ ضرب. در تبلچر: ساقهٔ بلند.</span></div></div>
+    <div class="gl"><div class="sym">&#xE1D7;</div><div><b>چنگ</b><span class="d">نیم ضرب. چند چنگ کنار هم با میله (خط افقی) به هم وصل می‌شوند.</span></div></div>
+    <div class="gl"><div class="sym">&#xE1D9;</div><div><b>دولاچنگ</b><span class="d">ربع ضرب. دو پرچم یا دو میله.</span></div></div>
+    <div class="gl"><div class="sym">&#xE1D5;&#xE1E7;</div><div><b>نقطهٔ کنار نت</b><span class="d">نیمِ کشش را اضافه می‌کند. سیاهِ نقطه‌دار = ۱٫۵ ضرب، سفیدِ نقطه‌دار = ۳ ضرب.</span></div></div>
+    <div class="gl"><div class="sym"><svg width="54" height="30" viewBox="0 0 54 30"><text x="0" y="26" font-family="Bravura" font-size="30">&#xE1D3;</text><text x="30" y="26" font-family="Bravura" font-size="30">&#xE1D3;</text><path d="M8 27 Q22 36 36 27" fill="none" stroke="#111" stroke-width="1.6"/></svg></div><div><b>خط اتحاد (کمان بین دو نت هم‌صدا)</b><span class="d">دو نت را به هم وصل می‌کند: یک بار بزنید و به اندازهٔ هر دو نگه دارید.</span></div></div>
+    <div class="gl"><div class="sym" style="font-size:26px">&#xE1D7;&#xE1D7;&#xE1D7;<sub style="font-family:Arial;font-size:12px;margin-right:-6px">3</sub></div><div><b>تریوله (عدد ۳ بالای نت‌ها)</b><span class="d">سه نت به اندازهٔ زمانِ دو نتِ هم‌شکل.</span></div></div>
+  </div>
+
+  <h3>سکوت‌ها</h3>
+  <div class="gl-grid">
+    <div class="gl"><div class="sym">&#xE4E3;</div><div><b>سکوت گرد</b><span class="d">یک میزان کامل سکوت.</span></div></div>
+    <div class="gl"><div class="sym">&#xE4E4;</div><div><b>سکوت سفید</b><span class="d">۲ ضرب سکوت.</span></div></div>
+    <div class="gl"><div class="sym">&#xE4E5;</div><div><b>سکوت سیاه</b><span class="d">۱ ضرب سکوت.</span></div></div>
+    <div class="gl"><div class="sym">&#xE4E6;</div><div><b>سکوت چنگ</b><span class="d">نیم ضرب سکوت.</span></div></div>
+  </div>
+
+  <h3>علامت‌های عرضی</h3>
+  <div class="gl-grid">
+    <div class="gl"><div class="sym">&#xE262;</div><div><b>دیز (♯)</b><span class="d">نت را نیم‌پرده زیرتر می‌کند (یک پرده جلوتر روی دسته). تا آخر همان میزان اثر دارد.</span></div></div>
+    <div class="gl"><div class="sym">&#xE260;</div><div><b>بمل (♭)</b><span class="d">نت را نیم‌پرده بم‌تر می‌کند (یک پرده عقب‌تر روی دسته).</span></div></div>
+    <div class="gl"><div class="sym">&#xE261;</div><div><b>بکار (♮)</b><span class="d">اثر دیز یا بمل را باطل می‌کند.</span></div></div>
+    <div class="gl"><div class="sym" style="font-size:28px">&#xE050;&#xE262;</div><div><b>دیز یا بمل کنار کلید</b><span class="d">سرکلید: در کل آهنگ، آن نت‌ها همیشه دیز یا بمل خوانده می‌شوند.</span></div></div>
+  </div>
+
+  <h3>تکرار و پرش</h3>
+  <div class="gl-grid">
+    <div class="gl"><div class="sym">&#xE040;</div><div><b>شروع تکرار</b><span class="d">دو نقطه بعد از خط ضخیم. تکرار از اینجا شروع می‌شود.</span></div></div>
+    <div class="gl"><div class="sym">&#xE041;</div><div><b>پایان تکرار</b><span class="d">برگردید به علامت شروع تکرار (یا اگر نیست، به اول آهنگ) و یک بار دیگر بنوازید.</span></div></div>
+    <div class="gl"><div class="sym"><span class="volta-demo">1.</span></div><div><b>خانهٔ ۱ / خانهٔ ۲</b><span class="d">بار اول خانهٔ ۱ را بنوازید. بار دوم خانهٔ ۱ را رد کنید و مستقیم خانهٔ ۲ را بزنید.</span></div></div>
+    <div class="gl"><div class="sym">&#xE032;</div><div><b>خط پایان</b><span class="d">خط نازک و ضخیم کنار هم: پایان آهنگ.</span></div></div>
+    <div class="gl"><div class="sym txt">Fine</div><div><b>فینه</b><span class="d">بعد از برگشتن (D.C. یا D.S.)، آهنگ اینجا تمام می‌شود.</span></div></div>
+    <div class="gl"><div class="sym txt" style="font-size:12px">D.C. al Fine</div><div><b>دا کاپو آل فینه</b><span class="d">برگردید اول آهنگ و تا علامت Fine بنوازید.</span></div></div>
+    <div class="gl"><div class="sym">&#xE047;</div><div><b>سینیو (D.S.)</b><span class="d">«D.S.» یعنی برگردید به این علامت (نه اول آهنگ).</span></div></div>
+    <div class="gl"><div class="sym">&#xE048;</div><div><b>کودا</b><span class="d">«To Coda» یعنی از آنجا بپرید به بخش پایانیِ کودا.</span></div></div>
+  </div>
+
+  <h3>تکنیک‌های گیتار در تبلچر</h3>
+  <div class="gl-grid">
+    <div class="gl"><div class="sym tab" style="font-size:14px">2<sup style="font-size:10px">H</sup>4</div><div><b>هَمِر-آن (H)</b><span class="d">نت اول را بزنید، بعد با انگشت دیگر محکم روی پردهٔ بعدی بکوبید بدون زخمهٔ دوباره.</span></div></div>
+    <div class="gl"><div class="sym tab" style="font-size:14px">4<sup style="font-size:10px">P</sup>2</div><div><b>پول-آف (P)</b><span class="d">انگشت را از پرده بکشید تا نت پایین‌تر بدون زخمهٔ دوباره صدا بدهد.</span></div></div>
+    <div class="gl"><div class="sym tab" style="font-size:14px">2/5</div><div><b>اسلاید (/ یا \)</b><span class="d">انگشت را روی سیم بکشید و به پردهٔ بعدی ببرید.</span></div></div>
+    <div class="gl"><div class="sym tab" style="font-size:14px">7↑</div><div><b>بِند (فلش رو به بالا)</b><span class="d">سیم را هل بدهید تا صدا زیرتر شود. «full» یعنی یک پرده.</span></div></div>
+    <div class="gl"><div class="sym tab" style="font-size:16px">x</div><div><b>x روی خط</b><span class="d">نت خفه (میوت): سیم را بزنید ولی با دست چپ صدایش را بگیرید.</span></div></div>
+    <div class="gl"><div class="sym tab" style="font-size:14px">12<sup style="font-size:9px">&lt;&gt;</sup></div><div><b>هارمونیک (&lt;12&gt;)</b><span class="d">انگشت را فقط آرام روی سیم، درست بالای پرده بگذارید و بزنید.</span></div></div>
+    <div class="gl"><div class="sym tab" style="font-size:20px">~</div><div><b>ویبراتو (~)</b><span class="d">نت را با تکان آرام انگشت بلرزانید.</span></div></div>
+    <div class="gl"><div class="sym" style="font-size:30px">&#xE522;</div><div><b>دینامیک (p, mf, f …)</b><span class="d">بلندی صدا: p آرام، mf نیمه‌بلند، f بلند.</span></div></div>
+  </div>
+
+  <h3>اسم نت‌ها (سلفژ و حرفی)</h3>
+  <div class="solfege">
+    <div><b>دو</b><span>C</span></div><div><b>ر</b><span>D</span></div><div><b>می</b><span>E</span></div>
+    <div><b>فا</b><span>F</span></div><div><b>سل</b><span>G</span></div><div><b>لا</b><span>A</span></div><div><b>سی</b><span>B</span></div>
+  </div>
+</section>
+
+<!-- scan dialog -->
+<dialog id="scan-dlg">
+  <div class="dlg-head"><h2>📷 نت از روی عکس</h2><button data-close>✕</button></div>
+  <div class="dlg-body">
+    <div class="cam" id="cam"><video id="video" playsinline muted></video><div class="guide"></div></div>
+    <div class="shots" id="shots"></div>
+    <div class="note-box">صفحهٔ کتاب را صاف و در نور خوب بگیرید تا کل حامل‌ها داخل کادر باشند. اگر آهنگ چند صفحه است، برای هر صفحه یک عکس بگیرید.</div>
+    <div class="status" id="scan-status"></div>
+  </div>
+  <div class="dlg-foot">
+    <button id="cam-shot" class="primary" hidden>📸 گرفتن عکس</button>
+    <button id="cam-start">🎥 روشن کردن دوربین</button>
+    <button id="pick-img">🖼 انتخاب عکس یا PDF</button>
+    <span class="grow"></span>
+    <button id="recognize" class="primary" disabled><span class="spinner"></span>✨ تشخیص نت‌ها</button>
+  </div>
+  <input type="file" id="img-input" hidden multiple accept="image/*,application/pdf" capture="environment">
+</dialog>
+
+<!-- settings dialog -->
+<dialog id="settings-dlg">
+  <div class="dlg-head"><h2>⚙ تنظیمات تشخیص نت</h2><button data-close>✕</button></div>
+  <div class="dlg-body">
+    <p>برای خواندن نت از روی عکس، این سایت عکس را مستقیم از مرورگر شما به هوش مصنوعی Claude می‌فرستد. برای این کار یک <b>کلید API</b> از
+      <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> لازم است (هزینهٔ هر عکس چند سنت است).</p>
+    <label class="field">کلید API:
+      <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
+    </label>
+    <div class="note-box">کلید فقط در همین مرورگر ذخیره می‌شود و جز به api.anthropic.com به جای دیگری فرستاده نمی‌شود. روی کامپیوترِ مشترک آن را ذخیره نکنید.</div>
+  </div>
+  <div class="dlg-foot">
+    <button id="key-save" class="primary">ذخیره</button>
+    <button id="key-clear">پاک کردن کلید</button>
+    <span class="grow"></span>
+    <button id="reset">بازگشت دو آهنگ نمونه به حالت اول</button>
+  </div>
+</dialog>
+
+<template id="song-tpl">
+  <section class="song">
+    <div class="song-head">
+      <h2 class="title" contenteditable="true" spellcheck="false"></h2>
+      <div class="sub" contenteditable="true" spellcheck="false"></div>
+      <div class="meta">گیتار — کوک استاندارد E A D G B E</div>
+    </div>
+    <div class="tools">
+      <button data-act="play">▶ پخش</button>
+      <button data-act="edit">✎ ویرایش نت‌ها</button>
+      <select data-act="track" hidden title="ساز / ترک"></select>
+      <button data-act="dl" title="دانلود فایل Guitar Pro">⬇ دانلود</button>
+      <button data-act="up" title="بالا">↑</button>
+      <button data-act="down" title="پایین">↓</button>
+      <button data-act="del">حذف</button>
+    </div>
+    <div class="editor">
+      <textarea spellcheck="false"></textarea>
+      <div class="err"></div>
+    </div>
+    <div class="score"><div class="loading">در حال ساختن نت…</div></div>
+    <ul class="notes"></ul>
+  </section>
+</template>
+
+<script>
+const AT_CDN = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/";
+const SDK_URL = "https://esm.sh/@anthropic-ai/sdk@1.20.0";
+const MODEL = "claude-opus-5-5";
+const STORE = "guitar-songbook-v1";
+const KEY_STORE = "guitar-songbook-api-key";
+const SCREEN_SCALE = 0.95, PRINT_SCALE = 0.74;
+const PRINT_MODE = new URLSearchParams(location.search).has("print");
+const TAB_FONT = "bold 17px Arial, sans-serif";
+
+const DEFAULT_SONGS = [
+  {
+    title: "سگ لنگ",
+    sub: "آهنگ: محلی ایرلندی  •  شعر: حمید حمزه",
+    notes: [
+      "بخش اول دو بار نواخته می‌شود: بار اول خانهٔ ۱، بار دوم خانهٔ ۲. بخش دوم هم همین‌طور.",
+      "بعد از خانهٔ ۲ بخش دوم (D.C. al Fine) برگردید اول آهنگ و تا Fine بنوازید."
+    ],
+    tex:
+`\\tempo 100
+.
+\\ts 3 4
+2.3.4 |
+1.2.2 3.2.4 | 0.1.4{d} 1.1.8 0.1.4 | 3.2.2 0.2.4 | 0.3.4{d} 2.3.8 0.2.4 |
+\\ae 1 1.2.2 2.3.4 | \\ae 1 2.3.4{d} 1.3.8 2.3.4 | \\ae 1 0.2.2 1.3.4 | \\ae 1 \\rc 2 2.4.2{d} |
+\\ae 2 1.2.4{d} 0.2.8 2.3.4 | \\ae 2 1.3.4{d} 4.4.8 1.3.4 | \\ae 2 2.3.2{d} | \\ae 2 -.3.2 r.4{txt "Fine"} |
+\\ro 3.1.2{d} | 3.1.4{d} 1.1.8 0.1.4 | 3.2.2 0.2.4 | 0.3.4{d} 2.3.8 0.2.4 |
+\\ae 1 1.2.2 2.3.4 | \\ae 1 2.3.4{d} 1.3.8 2.3.4 | \\ae 1 0.2.2 1.3.4 | \\ae 1 \\rc 2 2.4.2{d} |
+\\ae 2 1.2.4{d} 0.2.8 2.3.4 | \\ae 2 1.3.4{d} 4.4.8 1.3.4 | \\ae 2 2.3.2{d} | \\ae 2 -.3.2 r.4{txt "D.C. al Fine"}`
+  },
+  {
+    title: "ولگا",
+    sub: "آهنگ: محلی روسی",
+    notes: [],
+    tex:
+`\\tempo 90
+.
+\\ts 2 4
+1.2.2 | 2.3.4 1.2.4 | 0.2.2 | 0.3.4 2.4.4 | 1.2.8 0.2.8 2.3.8 0.3.8 |
+2.3.4 0.1.4 | 0.2.2 | 2.4.2 | 2.3.4 0.3.8 3.4.8 | 2.4.8 0.4.8 2.4.8 3.4.8 |
+2.4.4 0.2.4 | 1.3.4 2.4.4 | 2.3.8 2.3.8 0.3.8 3.4.8 | 2.4.8 0.4.8 2.4.8 3.4.8 | 2.4.2`
+  }
+];
+
+const NEW_SONG = {
+  title: "آهنگ جدید", sub: "آهنگ: …", notes: [],
+  tex: `\\tempo 90\n.\n\\ts 4 4\n0.1.4 1.1.4 3.1.4 1.1.4 | 0.1.1`
+};
+
+/* ---------------- helpers ---------------- */
+const $ = s => document.querySelector(s);
+function toast(msg, ms = 3200) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE));
+    if (Array.isArray(s) && s.length) return s;
+  } catch (e) {}
+  return structuredClone(DEFAULT_SONGS);
+}
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify(songs)); }
+  catch (e) { toast("ذخیره نشد: حافظهٔ مرورگر پر است."); }
+}
+function texFor(song) {
+  if (/\\track\b/.test(song.tex)) return song.tex;
+  if (/^\s*\.\s*$/m.test(song.tex)) return song.tex.replace(/^\s*\.\s*$/m, `.\n\\track "Guitar"`);
+  return `.\n\\track "Guitar"\n` + song.tex;
+}
+function atSettings() {
+  return {
+    core: { fontDirectory: AT_CDN + "font/", useWorkers: false, enableLazyLoading: false },
+    display: {
+      layoutMode: "page", scale: PRINT_MODE ? PRINT_SCALE : SCREEN_SCALE, staveProfile: "ScoreTab",
+      resources: { tablatureFont: TAB_FONT }
+    },
+    notation: { elements: {
+      scoreTitle: false, scoreSubTitle: false, scoreArtist: false, scoreAlbum: false,
+      scoreWords: false, scoreMusic: false, scoreWordsAndMusic: false, scoreCopyright: false,
+      guitarTuning: false, trackNames: false, effectDynamics: false
+    } },
+    player: { enablePlayer: true, soundFont: AT_CDN + "soundfont/sonivox.sf2", enableCursor: true, scrollMode: "Off" }
+  };
+}
+function downloadBlob(data, name, type) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+// readable alphaTex error: walk to the error that carries the diagnostics
+function texError(e) {
+  for (let x = e, n = 0; x && n < 5; x = x.inner || x.cause, n++) {
+    if (typeof x.iterateDiagnostics === "function") {
+      const items = [...x.iterateDiagnostics()].filter(d => d.severity === 2); // errors only
+      if (items.length) return items.map(d =>
+        `${d.start ? `line ${d.start.line}, col ${d.start.col}: ` : ""}${d.message}`).join("\n");
+    }
+  }
+  return String(e && e.message || e);
+}
+function safeName(s) { return (s || "song").replace(/[\\/:*?"<>|]+/g, " ").trim() || "song"; }
+
+/* ---------------- songs ---------------- */
+let songs = load();
+const container = $("#songs");
+const apis = [];
+
+function render() {
+  apis.forEach(a => { try { a.destroy(); } catch (e) {} });
+  apis.length = 0;
+  container.innerHTML = "";
+  songs.forEach((song, i) => {
+    const el = $("#song-tpl").content.firstElementChild.cloneNode(true);
+    el.querySelector(".title").textContent = song.title;
+    el.querySelector(".sub").textContent = song.sub;
+    el.querySelector("textarea").value = song.tex;
+    const ul = el.querySelector(".notes");
+    (song.notes || []).forEach(t => { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+    container.appendChild(el);
+    if (song._edit) { el.classList.add("editing"); delete song._edit; }
+
+    el.querySelector(".title").addEventListener("input", e => { song.title = e.target.textContent; save(); });
+    el.querySelector(".sub").addEventListener("input", e => { song.sub = e.target.textContent; save(); });
+
+    const scoreEl = el.querySelector(".score");
+    const api = new alphaTab.AlphaTabApi(scoreEl, atSettings());
+    apis.push(api);
+
+    const errEl = el.querySelector(".err");
+    const trackSel = el.querySelector('[data-act="track"]');
+    const draw = () => {
+      errEl.textContent = "";
+      try { api.tex(texFor(song), [song.track || 0]); }
+      catch (e) { errEl.textContent = texError(e); el.classList.add("editing"); }
+    };
+    api.renderFinished.on(() => { const l = scoreEl.querySelector(".loading"); if (l) l.remove(); });
+    api.error.on(e => { errEl.textContent = texError(e); el.classList.add("editing"); });
+    api.scoreLoaded.on(score => {
+      const tracks = score.tracks || [];
+      trackSel.hidden = tracks.length < 2;
+      trackSel.innerHTML = tracks.map((t, k) => `<option value="${k}">${(t.name || "ترک " + (k + 1)).replace(/</g, "")}</option>`).join("");
+      trackSel.value = String(song.track || 0);
+    });
+    trackSel.addEventListener("change", () => { song.track = +trackSel.value; save(); draw(); });
+    draw();
+
+    let timer;
+    el.querySelector("textarea").addEventListener("input", e => {
+      song.tex = e.target.value; save();
+      clearTimeout(timer); timer = setTimeout(draw, 500);
+    });
+
+    const playBtn = el.querySelector('[data-act="play"]');
+    api.playerStateChanged.on(ev => { playBtn.textContent = ev.state === 1 ? "■ توقف" : "▶ پخش"; });
+    playBtn.addEventListener("click", () => {
+      apis.forEach(a => { if (a !== api) a.stop(); });
+      api.playPause();
+    });
+    el.querySelector('[data-act="edit"]').addEventListener("click", () => el.classList.toggle("editing"));
+    el.querySelector('[data-act="dl"]').addEventListener("click", () => {
+      try {
+        const bytes = new alphaTab.exporter.Gp7Exporter().export(api.score, api.settings);
+        downloadBlob(bytes, safeName(song.title) + ".gp", "application/octet-stream");
+      } catch (e) {
+        downloadBlob(song.tex, safeName(song.title) + ".alphatex.txt", "text/plain");
+      }
+    });
+    el.querySelector('[data-act="up"]').addEventListener("click", () => move(i, -1));
+    el.querySelector('[data-act="down"]').addEventListener("click", () => move(i, 1));
+    el.querySelector('[data-act="del"]').addEventListener("click", () => {
+      if (confirm(`«${song.title}» حذف شود؟`)) { songs.splice(i, 1); save(); render(); }
+    });
+  });
+}
+
+function move(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= songs.length) return;
+  [songs[i], songs[j]] = [songs[j], songs[i]];
+  save(); render();
+}
+function addSong(song, { edit = false } = {}) {
+  if (edit) song._edit = true;
+  songs.push(song); save(); render();
+  container.lastElementChild.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ---------------- file import ---------------- */
+const IMAGE_RE = /^image\//;
+function readBytes(file) { return file.arrayBuffer().then(b => new Uint8Array(b)); }
+
+async function importFiles(files) {
+  files = [...files];
+  const visual = files.filter(f => IMAGE_RE.test(f.type) || f.type === "application/pdf" || /\.pdf$/i.test(f.name));
+  const music = files.filter(f => !visual.includes(f));
+  for (const f of music) {
+    try {
+      const title = f.name.replace(/\.[^.]+$/, "");
+      if (/\.(tex|atex|alphatex|txt)$/i.test(f.name)) {
+        addSong({ title, sub: "", notes: [], tex: await f.text() });
+        continue;
+      }
+      const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(await readBytes(f), new alphaTab.Settings());
+      const tex = new alphaTab.exporter.AlphaTexExporter().exportToString(score);
+      addSong({
+        title: score.title || title,
+        sub: [score.artist && "آهنگ: " + score.artist, score.words && "شعر: " + score.words].filter(Boolean).join("  •  "),
+        notes: [], tex
+      });
+      toast(`«${f.name}» اضافه شد.`);
+    } catch (e) {
+      console.error(e);
+      toast(`فایل «${f.name}» خوانده نشد. فرمت‌های قابل قبول: Guitar Pro، MusicXML، عکس یا PDF.`, 5000);
+    }
+  }
+  if (visual.length) { openScan(); for (const f of visual) await addShot(f); }
+}
+
+$("#open").addEventListener("click", () => $("#file-input").click());
+$("#file-input").addEventListener("change", e => { importFiles(e.target.files); e.target.value = ""; });
+let dragDepth = 0;
+addEventListener("dragenter", e => { if (e.dataTransfer?.types?.includes("Files")) { dragDepth++; document.body.classList.add("dragging"); } });
+addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
+  if (e.dataTransfer?.files?.length) importFiles(e.dataTransfer.files);
+});
+
+/* ---------------- camera / shots ---------------- */
+const scanDlg = $("#scan-dlg");
+const shots = []; // {mediaType, data(base64), url, isPdf, name}
+let stream = null;
+
+function openScan() { if (!scanDlg.open) scanDlg.showModal(); updateShots(); }
+function stopCam() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; $("#cam").classList.remove("on"); $("#cam-shot").hidden = true; $("#cam-start").hidden = false;
+}
+scanDlg.addEventListener("close", stopCam);
+document.querySelectorAll("dialog [data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+
+$("#scan").addEventListener("click", () => { openScan(); startCam(); });
+$("#cam-start").addEventListener("click", startCam);
+$("#pick-img").addEventListener("click", () => $("#img-input").click());
+$("#img-input").addEventListener("change", e => { [...e.target.files].forEach(addShot); e.target.value = ""; });
+
+async function startCam() {
+  if (!navigator.mediaDevices?.getUserMedia) { $("#img-input").click(); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1920 } }, audio: false
+    });
+    const v = $("#video"); v.srcObject = stream; await v.play();
+    $("#cam").classList.add("on"); $("#cam-shot").hidden = false; $("#cam-start").hidden = true;
+    setStatus("");
+  } catch (e) {
+    setStatus("دوربین در دسترس نیست. از دکمهٔ «انتخاب عکس» استفاده کنید (روی گوشی، همان‌جا گزینهٔ دوربین هم هست).", true);
+  }
+}
+$("#cam-shot").addEventListener("click", () => {
+  const v = $("#video");
+  const c = document.createElement("canvas");
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  c.toBlob(b => addShot(new File([b], `page-${shots.length + 1}.jpg`, { type: "image/jpeg" })), "image/jpeg", 0.92);
+});
+
+// shrink big photos: long side <= 2200px keeps notes readable and the request small
+function prepareImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 2200, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL("image/jpeg", 0.9);
+      URL.revokeObjectURL(img.src);
+      resolve({ mediaType: "image/jpeg", data: url.split(",")[1], url });
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function addShot(file) {
+  try {
+    if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+      const bytes = await readBytes(file);
+      let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      shots.push({ isPdf: true, mediaType: "application/pdf", data: btoa(bin), name: file.name });
+    } else {
+      shots.push(await prepareImage(file));
+    }
+    updateShots();
+  } catch (e) { setStatus(`«${file.name}» خوانده نشد.`, true); }
+}
+function updateShots() {
+  const box = $("#shots"); box.innerHTML = "";
+  shots.forEach((s, i) => {
+    const f = document.createElement("figure");
+    f.innerHTML = s.isPdf ? `<div class="pdf">📄 ${s.name.replace(/</g, "")}</div>` : `<img alt="">`;
+    if (!s.isPdf) f.querySelector("img").src = s.url;
+    const cap = document.createElement("figcaption"); cap.textContent = `صفحهٔ ${i + 1}`; f.appendChild(cap);
+    const x = document.createElement("button"); x.textContent = "✕"; x.title = "حذف";
+    x.onclick = () => { shots.splice(i, 1); updateShots(); }; f.appendChild(x);
+    box.appendChild(f);
+  });
+  $("#recognize").disabled = !shots.length;
+}
+function setStatus(msg, err = false) { const s = $("#scan-status"); s.textContent = msg; s.classList.toggle("err", err); }
+
+/* ---------------- recognition (Claude vision) ---------------- */
+const OMR_SYSTEM = `You transcribe printed sheet music (treble clef, melody for guitar) from photos into alphaTex for alphaTab 1.9, as guitar tablature in standard tuning.
+
+Read the printed notation only. Ignore handwritten pencil marks, solfège syllables written above notes, crossed-out titles, fingers and shadows. Lyrics printed under the music are not notes.
+
+Guitar music is read at written pitch (treble clef as printed; the guitar sounds an octave lower, which is normal). Choose positions in the first position whenever possible. String 1 is the high E string, string 6 the low E string. Written pitch -> fret.string:
+E3 0.6, F3 1.6, F#3 2.6, G3 3.6, G#3 4.6, A3 0.5, A#3 1.5, B3 2.5, C4 3.5, C#4 4.5, D4 0.4, D#4 1.4, E4 2.4, F4 3.4, F#4 4.4, G4 0.3, G#4 1.3, A4 2.3, A#4 3.3, B4 0.2, C5 1.2, C#5 2.2, D5 3.2, D#5 4.2, E5 0.1, F5 1.1, F#5 2.1, G5 3.1, G#5 4.1, A5 5.1, B5 7.1, C6 8.1.
+Apply the key signature and accidentals (an accidental lasts until the end of its bar).
+
+alphaTex rules (use only these):
+- Optional header lines, then a line with only "." : e.g. "\\tempo 100" then "." on its own line.
+- First bar starts with "\\ts 3 4" (the printed time signature). If there is a key signature, also put "\\ks G" (or "\\ks F", "\\ks Bb", "\\ks Am" etc.) in the first bar.
+- A note is fret.string.duration: 2.3.4 = fret 2, string 3, quarter. Durations: 1 whole, 2 half, 4 quarter, 8 eighth, 16 sixteenth.
+- Dotted note: 2.3.4{d}. Triplet: 2.3.8{tu 3} on each of the three notes.
+- Rest: r.4 ; chord: (0.1 1.2 0.3).4
+- Tie continuation: "-.3.2" continues the previous note on string 3 for a half note.
+- Bars are separated by "|". Every bar must add up to the time signature, except a pickup (anacrusis) first bar.
+- Repeat start: put "\\ro" at the start of that bar. Repeat end: put "\\rc 2" at the start of the bar that ends with the repeat sign.
+- Volta (1st/2nd ending): put "\\ae 1" (or "\\ae 2") at the start of EVERY bar inside that ending, before any other bar metadata.
+- Text such as Fine, D.C. al Fine, D.S. al Coda: attach to the last note or rest of its bar: r.4{txt "Fine"}.
+- No comments, no lyrics, no \\title inside the tex.
+
+Answer with exactly these four tags and nothing else:
+<title>the song title exactly as printed (keep Persian/other script as is)</title>
+<subtitle>composer/lyricist lines as printed, joined with "  •  ", or empty</subtitle>
+<tex>the complete alphaTex</tex>
+<notes>one line per uncertain spot, in Persian, naming the bar number; empty if none</notes>`;
+
+let AnthropicSDK = null;
+async function getClient() {
+  const apiKey = localStorage.getItem(KEY_STORE);
+  if (!apiKey) return null;
+  if (!AnthropicSDK) AnthropicSDK = (await import(SDK_URL)).default;
+  return new AnthropicSDK({ apiKey, dangerouslyAllowBrowser: true });
+}
+function tag(text, name) {
+  const m = text.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`));
+  return m ? m[1].trim() : "";
+}
+function checkTex(tex) {
+  try { alphaTab.importer.ScoreLoader.loadAlphaTex(texFor({ tex }), new alphaTab.Settings()); return null; }
+  catch (e) { return texError(e); }
+}
+
+$("#recognize").addEventListener("click", async () => {
+  let client;
+  try { client = await getClient(); }
+  catch (e) { setStatus("کتابخانهٔ Claude بارگیری نشد. اتصال اینترنت را بررسی کنید.", true); return; }
+  if (!client) { $("#settings-dlg").showModal(); toast("اول کلید API را وارد کنید."); return; }
+
+  const btn = $("#recognize");
+  btn.disabled = true; btn.classList.add("busy");
+  setStatus("در حال خواندن نت‌ها… (معمولاً کمتر از یک دقیقه)");
+  const content = shots.map(s => s.isPdf
+    ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: s.data } }
+    : { type: "image", source: { type: "base64", media_type: s.mediaType, data: s.data } });
+  content.push({ type: "text", text: shots.length > 1
+    ? "These images are consecutive pages of one song. Transcribe the whole song."
+    : "Transcribe this song." });
+  const messages = [{ role: "user", content }];
+
+  try {
+    let text = "", tex = "", problem = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const stream = client.beta.messages.stream({
+        model: MODEL,
+        max_tokens: 32000,
+        system: OMR_SYSTEM,
+        thinking: { type: "adaptive" },
+        output_config: { effort: "high" },
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        messages
+      });
+      const msg = await stream.finalMessage();
+      if (msg.stop_reason === "refusal") throw new Error("درخواست رد شد. عکس دیگری امتحان کنید.");
+      text = msg.content.filter(b => b.type === "text").map(b => b.text).join("\n");
+      tex = tag(text, "tex");
+      if (!tex) throw new Error("نتی پیدا نشد. مطمئن شوید عکس، صفحهٔ نت است و واضح است.");
+      problem = checkTex(tex);
+      if (!problem) break;
+      setStatus(`در حال اصلاح خطای نوشتاری (تلاش ${attempt + 2})…`);
+      messages.push({ role: "assistant", content: msg.content });
+      messages.push({ role: "user", content: `alphaTab could not parse that tex:\n${problem}\nFix it and answer again with the same four tags.` });
+    }
+    const notes = tag(text, "notes").split("\n").map(s => s.replace(/^[-•*\s]+/, "").trim()).filter(Boolean);
+    notes.unshift("این آهنگ خودکار از روی عکس خوانده شده. حتماً با کتاب مقایسه کنید و اگر جایی فرق داشت، با «ویرایش نت‌ها» درستش کنید.");
+    addSong({ title: tag(text, "title") || "آهنگ از روی عکس", sub: tag(text, "subtitle"), notes, tex }, { edit: !!problem });
+    shots.length = 0; updateShots();
+    scanDlg.close();
+    toast(problem ? "نت‌ها خوانده شد ولی چند خطا ماند؛ قسمت ویرایش را ببینید." : "نت‌ها خوانده شد ✓");
+  } catch (e) {
+    console.error(e);
+    const st = e && e.status;
+    setStatus(st === 401 ? "کلید API درست نیست. در تنظیمات ⚙ کلید را بررسی کنید."
+      : st === 429 ? "تعداد درخواست‌ها زیاد شده. کمی بعد دوباره امتحان کنید."
+      : st === 400 && /credit/i.test(e.message || "") ? "اعتبار حساب Anthropic تمام شده."
+      : (e && e.message) || "خطای ناشناخته", true);
+  } finally {
+    btn.disabled = !shots.length; btn.classList.remove("busy");
+  }
+});
+
+/* ---------------- settings ---------------- */
+$("#settings").addEventListener("click", () => {
+  $("#api-key").value = localStorage.getItem(KEY_STORE) || "";
+  $("#settings-dlg").showModal();
+});
+$("#key-save").addEventListener("click", () => {
+  const v = $("#api-key").value.trim();
+  if (v) localStorage.setItem(KEY_STORE, v); else localStorage.removeItem(KEY_STORE);
+  $("#settings-dlg").close(); toast(v ? "کلید ذخیره شد." : "کلید پاک شد.");
+});
+$("#key-clear").addEventListener("click", () => {
+  localStorage.removeItem(KEY_STORE); $("#api-key").value = ""; toast("کلید پاک شد.");
+});
+$("#reset").addEventListener("click", () => {
+  if (confirm("همهٔ آهنگ‌ها پاک و دو آهنگ نمونه برگردانده شوند؟")) {
+    songs = structuredClone(DEFAULT_SONGS); save(); render(); $("#settings-dlg").close();
+  }
+});
+
+/* ---------------- toolbar ---------------- */
+$("#add").addEventListener("click", () => addSong(structuredClone(NEW_SONG), { edit: true }));
+
+// print: draw every score a little smaller so each song fits on one A4 page
+function setScale(scale) {
+  return Promise.all(apis.map(api => new Promise(done => {
+    const off = () => { api.renderFinished.off(h); done(); };
+    const h = () => off();
+    api.renderFinished.on(h);
+    api.settings.display.scale = scale;
+    api.updateSettings();
+    api.render();
+    setTimeout(off, 4000);
+  })));
+}
+$("#print").addEventListener("click", async () => {
+  document.body.classList.add("printing");
+  await setScale(PRINT_SCALE);
+  window.print();
+});
+addEventListener("afterprint", () => {
+  if (!document.body.classList.contains("printing")) return;
+  document.body.classList.remove("printing");
+  setScale(SCREEN_SCALE);
+});
+
+render();
+</script>
+</body>
+</html>
