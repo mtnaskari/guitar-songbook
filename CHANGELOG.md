@@ -6,6 +6,17 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
+### Removed
+- Sheet-music recognition from photos, images and PDFs (the camera button, the scan dialog and the API-key settings). Image and PDF files are no longer accepted by «باز کردن فایل».
+
+### Security
+- An API key saved by 0.1.0 is deleted from the browser's storage when the page loads.
+
+### Changed
+- «بازگشت دو آهنگ نمونه» moved from the settings dialog into the help section.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added
@@ -18,5 +29,6 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Glossary of notation and tablature symbols at the bottom of the page.
 - Two sample songs: «سگ لنگ» and «ولگا».
 
-[Unreleased]: https://github.com/mtnaskari/guitar-songbook/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/mtnaskari/guitar-songbook/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/mtnaskari/guitar-songbook/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mtnaskari/guitar-songbook/releases/tag/v0.1.0
